@@ -1,0 +1,35 @@
+import pytesseract
+import re
+from PIL import Image
+import pandas as pd
+
+pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+caminho_fatura = "Fatura.png"
+imagem = Image.open(caminho_fatura)
+
+texto_fatura = pytesseract.image_to_string(imagem, lang='por')
+
+
+print("\n--- TEXTO BRUTO LIDO ---")
+print(texto_fatura)
+print("------------------------\n")
+
+
+padrao_nif = r"(?:Invoice|NIF)[\s:]*(\d+)"
+
+nif_encontrado = re.search(padrao_nif, texto_fatura)
+
+padrao_total = r"(?:Total|Subtotal).*?([\d\,\.]+)"
+
+total_encontrado = re.search(padrao_total, texto_fatura)
+
+dados = {
+    'NIF': nif_encontrado.group(1) if nif_encontrado else 'NIF não encontrado',
+    'Total': total_encontrado.group(1) if total_encontrado else 'Total não encontrado'
+}
+
+df = pd.DataFrame([dados])
+df.to_excel('faturas_processadas.xlsx', index=False)
+
+print("Processo concluído! Verifica o ficheiro faturas_processadas.xlsx")
